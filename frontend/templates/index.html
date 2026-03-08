@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-commerce Automation Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">⚡ AutoShop</div>
+    <div class="nav-links">
+      <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+      <button class="nav-btn" data-section="products">Productos</button>
+      <button class="nav-btn" data-section="orders">Pedidos</button>
+      <button class="nav-btn" data-section="automation">Automatización</button>
+      <button class="nav-btn" data-section="logs">Logs</button>
+    </div>
+  </nav>
+
+  <!-- ── Dashboard ── -->
+  <section id="dashboard" class="section active">
+    <h2>Panel Principal</h2>
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-value" id="stat-products">–</div>
+        <div class="stat-label">Productos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🛒</div>
+        <div class="stat-value" id="stat-orders">–</div>
+        <div class="stat-label">Pedidos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-value" id="stat-revenue">–</div>
+        <div class="stat-label">Ingresos</div>
+      </div>
+      <div class="stat-card warning">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-value" id="stat-low-stock">–</div>
+        <div class="stat-label">Stock Bajo</div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <h3>Acciones Rápidas</h3>
+      <div class="action-buttons">
+        <button class="btn btn-primary" onclick="showSection('products'); showModal('modal-product')">+ Nuevo Producto</button>
+        <button class="btn btn-secondary" onclick="showSection('orders'); showModal('modal-order')">+ Nuevo Pedido</button>
+        <button class="btn btn-warning" onclick="autoRestock()">🔄 Auto-Restock</button>
+        <button class="btn btn-info" onclick="showSection('automation')">⚡ Automatización</button>
+      </div>
+    </div>
+
+    <div class="dashboard-panels">
+      <div class="panel">
+        <h3>Pedidos por Estado</h3>
+        <div id="orders-chart"></div>
+      </div>
+      <div class="panel">
+        <h3>Categorías de Productos</h3>
+        <div id="categories-chart"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Products ── -->
+  <section id="products" class="section">
+    <div class="section-header">
+      <h2>Gestión de Productos</h2>
+      <div class="section-actions">
+        <input class="search-input" type="text" id="product-search" placeholder="Buscar productos..." oninput="filterProducts()" />
+        <select id="category-filter" onchange="filterProducts()">
+          <option value="">Todas las categorías</option>
+        </select>
+        <button class="btn btn-primary" onclick="showModal('modal-product')">+ Agregar Producto</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="products-table">
+        <thead>
+          <tr>
+            <th>SKU</th><th>Nombre</th><th>Categoría</th>
+            <th>Precio</th><th>Stock</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="products-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── Orders ── -->
+  <section id="orders" class="section">
+    <div class="section-header">
+      <h2>Gestión de Pedidos</h2>
+      <div class="section-actions">
+        <select id="order-status-filter" onchange="filterOrders()">
+          <option value="">Todos los estados</option>
+          <option value="pending">Pendiente</option>
+          <option value="processing">En proceso</option>
+          <option value="shipped">Enviado</option>
+          <option value="delivered">Entregado</option>
+          <option value="cancelled">Cancelado</option>
+        </select>
+        <button class="btn btn-primary" onclick="showModal('modal-order')">+ Crear Pedido</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="orders-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Cliente</th><th>Items</th>
+            <th>Total</th><th>Estado</th><th>Fecha</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="orders-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── Automation ── -->
+  <section id="automation" class="section">
+    <h2>Centro de Automatización</h2>
+    <div class="automation-grid">
+
+      <div class="automation-card">
+        <h3>📉 Descuento Masivo por Categoría</h3>
+        <p>Aplica un descuento porcentual a todos los productos de una categoría.</p>
+        <div class="form-group">
+          <label>Categoría</label>
+          <select id="bulk-category"></select>
+        </div>
+        <div class="form-group">
+          <label>Descuento (%)</label>
+          <input type="number" id="bulk-discount" min="1" max="100" value="10" />
+        </div>
+        <button class="btn btn-primary" onclick="bulkPriceUpdate()">Aplicar Descuento</button>
+      </div>
+
+      <div class="automation-card">
+        <h3>📦 Auto-Restock de Inventario</h3>
+        <p>Repone automáticamente productos con stock bajo el umbral definido.</p>
+        <div class="form-group">
+          <label>Umbral mínimo de stock</label>
+          <input type="number" id="restock-threshold" value="5" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Cantidad a reponer</label>
+          <input type="number" id="restock-quantity" value="50" min="1" />
+        </div>
+        <button class="btn btn-warning" onclick="autoRestock()">Ejecutar Restock</button>
+      </div>
+
+      <div class="automation-card">
+        <h3>🔔 Alertas de Precio</h3>
+        <p>Crea alertas para ser notificado cuando un producto baje de precio.</p>
+        <div class="form-group">
+          <label>Producto</label>
+          <select id="alert-product"></select>
+        </div>
+        <div class="form-group">
+          <label>Precio objetivo ($)</label>
+          <input type="number" id="alert-price" min="0.01" step="0.01" value="10" />
+        </div>
+        <div class="form-group">
+          <label>Email de notificación</label>
+          <input type="email" id="alert-email" placeholder="tu@email.com" />
+        </div>
+        <button class="btn btn-info" onclick="createAlert()">Crear Alerta</button>
+        <div id="alerts-list" class="alerts-list mt-1"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── Logs ── -->
+  <section id="logs" class="section">
+    <div class="section-header">
+      <h2>Logs de Automatización</h2>
+      <div class="section-actions">
+        <select id="log-type-filter" onchange="loadLogs()">
+          <option value="">Todos los eventos</option>
+          <option value="PRODUCT_CREATED">Producto creado</option>
+          <option value="PRICE_CHANGED">Cambio de precio</option>
+          <option value="BULK_PRICE_UPDATE">Descuento masivo</option>
+          <option value="AUTO_RESTOCK">Auto-restock</option>
+          <option value="ORDER_CREATED">Pedido creado</option>
+          <option value="ORDER_STATUS_CHANGED">Estado de pedido</option>
+          <option value="PRICE_ALERT">Alerta de precio</option>
+        </select>
+        <button class="btn btn-danger" onclick="clearLogs()">🗑 Limpiar Logs</button>
+      </div>
+    </div>
+    <div id="logs-container" class="logs-container"></div>
+  </section>
+
+  <!-- ── Modal: Product ── -->
+  <div id="modal-product" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-product-title">Nuevo Producto</h3>
+        <button class="modal-close" onclick="closeModal('modal-product')">✕</button>
+      </div>
+      <form id="product-form" onsubmit="saveProduct(event)">
+        <input type="hidden" id="product-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nombre *</label>
+            <input type="text" id="p-name" required placeholder="Nombre del producto" />
+          </div>
+          <div class="form-group">
+            <label>SKU</label>
+            <input type="text" id="p-sku" placeholder="Auto-generado si vacío" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Descripción</label>
+          <textarea id="p-description" rows="2" placeholder="Descripción del producto"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Precio ($) *</label>
+            <input type="number" id="p-price" required min="0.01" step="0.01" placeholder="0.00" />
+          </div>
+          <div class="form-group">
+            <label>Stock *</label>
+            <input type="number" id="p-stock" required min="0" placeholder="0" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Categoría</label>
+            <input type="text" id="p-category" placeholder="Electrónica, Ropa, etc." />
+          </div>
+          <div class="form-group">
+            <label>URL de Imagen</label>
+            <input type="url" id="p-image" placeholder="https://..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-product')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Modal: Order ── -->
+  <div id="modal-order" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Nuevo Pedido</h3>
+        <button class="modal-close" onclick="closeModal('modal-order')">✕</button>
+      </div>
+      <form id="order-form" onsubmit="saveOrder(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nombre del cliente *</label>
+            <input type="text" id="o-name" required placeholder="Juan García" />
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input type="email" id="o-email" required placeholder="cliente@email.com" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Dirección de envío</label>
+          <input type="text" id="o-address" placeholder="Calle, Ciudad, País" />
+        </div>
+        <div class="form-group">
+          <label>Productos</label>
+          <div id="order-items">
+            <div class="order-item-row">
+              <select class="order-product-select" required></select>
+              <input type="number" class="order-qty" min="1" value="1" required />
+              <button type="button" class="btn-icon" onclick="removeOrderItem(this)">✕</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary mt-1" onclick="addOrderItem()">+ Agregar Producto</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-order')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Crear Pedido</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Toast ── -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
